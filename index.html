@@ -1,0 +1,386 @@
+import 'package:flutter/material.dart';
+
+// --- Global Data (Global State) ---
+bool isThai = true;
+String adminPass = "1234";
+String greetingTH = "สวัสดีคุณสมชาย!";
+String greetingEN = "Hello Somchai!";
+String profileImg = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+
+// ข้อมูล PM 2.5
+int aqi = 162;
+String aqiStatusTH = "มีผลกระทบต่อสุขภาพ";
+String aqiStatusEN = "Unhealthy";
+String aqiAdviceTH = "ควรสวมหน้ากาก N95 และหลีกเลี่ยงกิจกรรมกลางแจ้ง";
+String aqiAdviceEN = "Wear N95 mask and avoid outdoor activities";
+
+// บล็อกเมนูหน้าแรก
+List<Map<String, dynamic>> menuItems = [
+  {'th': 'เตรียมตัวผ่าตัด', 'en': 'Pre-Surgery', 'color': Colors.teal, 'radius': 20.0, 'detail': 'พักผ่อนให้เพียงพอ...'},
+  {'th': 'การดูแลหลังทำ', 'en': 'Post-Op Care', 'color': Colors.cyan, 'radius': 20.0, 'detail': 'ห้ามขยี้ตา...'},
+];
+
+// หน้าคอลัมน์เนื้อหา
+List<Map<String, dynamic>> articles = [
+  {'th': 'วิธีป้องกันดวงตาจากฝุ่น', 'en': 'Eye Care & Dust', 'body': 'เนื้อหาสำคัญเรื่องฝุ่น...', 'color': Colors.white, 'radius': 15.0},
+];
+
+// ระบบ FAQ
+List<Map<String, dynamic>> faqList = [
+  {'q_th': 'ผ่าตัดตาเจ็บไหม?', 'q_en': 'Does surgery hurt?', 'a_th': 'มีการใช้ยาชา ไม่เจ็บขณะทำครับ', 'a_en': 'Local anesthesia is used, no pain during procedure.'},
+];
+
+void main() => runApp(const OnlineVisionApp());
+
+class OnlineVisionApp extends StatelessWidget {
+  const OnlineVisionApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(primarySwatch: Colors.teal, fontFamily: 'Sans-serif'),
+      home: const LoginPage(),
+    );
+  }
+}
+
+// ==========================================
+// 1. หน้า Login
+// ==========================================
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final _u = TextEditingController();
+  final _p = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, actions: [
+        TextButton(onPressed: () => setState(() => isThai = !isThai), child: Text(isThai ? "EN" : "TH", style: const TextStyle(fontWeight: FontWeight.bold)))
+      ]),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(30),
+          child: Column(children: [
+            const Icon(Icons.remove_red_eye, size: 80, color: Colors.teal),
+            const Text('Online Vision Health Educator', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+            const Text('"Know More, Worry Less"', style: TextStyle(color: Colors.grey)),
+            const SizedBox(height: 30),
+            TextField(controller: _u, decoration: InputDecoration(labelText: isThai ? 'ชื่อผู้ใช้' : 'Username', border: const OutlineInputBorder())),
+            const SizedBox(height: 10),
+            TextField(controller: _p, obscureText: true, decoration: InputDecoration(labelText: isThai ? 'รหัสผ่าน' : 'Password', border: const OutlineInputBorder())),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
+              onPressed: () {
+                if (_u.text == "admin" && _p.text == adminPass) {
+                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => const AppFrame(isAdmin: true)));
+                }
+              }, 
+              child: Text(isThai ? 'เข้าสู่ระบบ Admin' : 'Admin Login')
+            ),
+            TextButton(onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => const AppFrame(isAdmin: false))), child: Text(isThai ? 'เข้าใช้งานทั่วไป' : 'Guest User')),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 2. โครงสร้างหลัก (Navbar)
+// ==========================================
+class AppFrame extends StatefulWidget {
+  final bool isAdmin;
+  const AppFrame({super.key, required this.isAdmin});
+  @override
+  State<AppFrame> createState() => _AppFrameState();
+}
+
+class _AppFrameState extends State<AppFrame> {
+  int _tab = 0;
+  @override
+  Widget build(BuildContext context) {
+    final List<Widget> _pages = [
+      const HomeContent(),
+      const NewsContent(),
+      const FAQContent(),
+      if (widget.isAdmin) AdminPanel(onUpdate: () => setState(() {})),
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Online Vision Health Educator', style: TextStyle(color: Colors.teal, fontSize: 11, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white, elevation: 0,
+        actions: [
+          TextButton(onPressed: () => setState(() => isThai = !isThai), child: Text(isThai ? "EN" : "TH", style: const TextStyle(color: Colors.teal))),
+          IconButton(icon: const Icon(Icons.logout, color: Colors.red), onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => const LoginPage()))),
+        ],
+      ),
+      body: _pages[_tab],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _tab, selectedItemColor: Colors.teal, unselectedItemColor: Colors.grey, type: BottomNavigationBarType.fixed,
+        onTap: (v) => setState(() => _tab = v),
+        items: [
+          BottomNavigationBarItem(icon: const Icon(Icons.home), label: isThai ? 'หน้าแรก' : 'Home'),
+          BottomNavigationBarItem(icon: const Icon(Icons.article), label: isThai ? 'คอลัมน์' : 'Content'),
+          BottomNavigationBarItem(icon: const Icon(Icons.help), label: isThai ? 'คำถาม' : 'FAQ'),
+          if (widget.isAdmin) BottomNavigationBarItem(icon: const Icon(Icons.settings), label: isThai ? 'จัดการ' : 'Manage'),
+        ],
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 3. หน้าแรก + PM 2.5 บล็อกใหญ่พิเศษ
+// ==========================================
+class HomeContent extends StatelessWidget {
+  const HomeContent({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFE0F2F1),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AIChatPage())), 
+        backgroundColor: const Color(0xFF2D4B5E), child: const Icon(Icons.smart_toy, color: Colors.white)
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          // บล็อก PM 2.5 ใหญ่พิเศษ (แก้ไขได้)
+          Container(
+            padding: const EdgeInsets.all(25),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.red, width: 4)),
+            child: Column(children: [
+              Text(isThai ? 'ดัชนีฝุ่น PM 2.5 ออนไลน์' : 'PM 2.5 Online Monitor', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              Text('$aqi', style: const TextStyle(fontSize: 80, fontWeight: FontWeight.bold, color: Colors.red)),
+              Text(isThai ? aqiStatusTH : aqiStatusEN, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.red)),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(thickness: 2)),
+              Text(isThai ? aqiAdviceTH : aqiAdviceEN, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+            ]),
+          ),
+          const SizedBox(height: 25),
+          Row(children: [
+            CircleAvatar(backgroundImage: NetworkImage(profileImg), radius: 28),
+            const SizedBox(width: 15),
+            Text(isThai ? greetingTH : greetingEN, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          ]),
+          const SizedBox(height: 20),
+          GridView.builder(
+            shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+            itemCount: menuItems.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 15, crossAxisSpacing: 15),
+            itemBuilder: (c, i) => InkWell(
+              onTap: () => _showDetail(context, menuItems[i]),
+              child: Container(
+                decoration: BoxDecoration(color: menuItems[i]['color'], borderRadius: BorderRadius.circular(menuItems[i]['radius'] ?? 20.0)),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(Icons.auto_stories, color: Colors.white, size: 45),
+                  const SizedBox(height: 10),
+                  Text(isThai ? menuItems[i]['th'] : menuItems[i]['en'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                ]),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDetail(BuildContext context, Map item) {
+    showModalBottomSheet(context: context, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(25))), builder: (c) => Container(padding: const EdgeInsets.all(30), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(isThai ? item['th'] : item['en'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 15),
+      Text(item['detail'] ?? 'No detail provided.', style: const TextStyle(fontSize: 16)),
+    ])));
+  }
+}
+
+// ==========================================
+// 4. หน้าคอลัมน์ (ดีไซน์ได้หลายรูปแบบ)
+// ==========================================
+class NewsContent extends StatelessWidget {
+  const NewsContent({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(20),
+      itemCount: articles.length,
+      itemBuilder: (context, i) => Card(
+        color: articles[i]['color'] ?? Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(articles[i]['radius'] ?? 15.0)),
+        elevation: 3,
+        margin: const EdgeInsets.only(bottom: 15),
+        child: ListTile(
+          contentPadding: const EdgeInsets.all(15),
+          leading: const CircleAvatar(backgroundColor: Colors.teal, child: Icon(Icons.newspaper, color: Colors.white)),
+          title: Text(isThai ? articles[i]['th'] : articles[i]['en'], style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: Text(isThai ? 'คลิกเพื่ออ่านคอลัมน์...' : 'Tap to read more...'),
+          onTap: () => showDialog(context: context, builder: (c) => AlertDialog(
+            title: Text(isThai ? articles[i]['th'] : articles[i]['en']),
+            content: SingleChildScrollView(child: Text(articles[i]['body'] ?? '')),
+            actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close'))],
+          )),
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 5. หน้าคำถามที่พบบ่อย (FAQ)
+// ==========================================
+class FAQContent extends StatelessWidget {
+  const FAQContent({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(isThai ? 'คำถามที่พบบ่อย' : 'FAQ'), backgroundColor: Colors.white, foregroundColor: Colors.teal, elevation: 0),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(15),
+        itemCount: faqList.length,
+        itemBuilder: (c, i) => ExpansionTile(
+          title: Text(isThai ? faqList[i]['q_th'] : faqList[i]['q_en'], style: const TextStyle(fontWeight: FontWeight.bold)),
+          children: [Padding(padding: const EdgeInsets.all(15), child: Text(isThai ? faqList[i]['a_th'] : faqList[i]['a_en']))],
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 6. หน้าจัดการ (Admin) - จัดการทุกส่วน
+// ==========================================
+class AdminPanel extends StatefulWidget {
+  final VoidCallback onUpdate;
+  const AdminPanel({super.key, required this.onUpdate});
+  @override
+  State<AdminPanel> createState() => _AdminPanelState();
+}
+
+class _AdminPanelState extends State<AdminPanel> {
+  final _passC = TextEditingController();
+  final _aqiC = TextEditingController(text: aqi.toString());
+  final _greetTHC = TextEditingController(text: greetingTH);
+  final _imgC = TextEditingController(text: profileImg);
+  
+  final _titleTH = TextEditingController();
+  final _titleEN = TextEditingController();
+  final _bodyC = TextEditingController();
+  
+  final _qTH = TextEditingController();
+  final _aTH = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('🔐 ระบบความปลอดภัย', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        TextField(controller: _passC, decoration: const InputDecoration(hintText: 'รหัสผ่านใหม่')),
+        ElevatedButton(onPressed: () { adminPass = _passC.text; ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password Updated'))); }, child: const Text('เปลี่ยนรหัสผ่าน')),
+
+        const Divider(height: 40),
+        const Text('🖼 ตั้งค่าโปรไฟล์ & คำทักทาย', style: TextStyle(fontWeight: FontWeight.bold)),
+        TextField(controller: _greetTHC, decoration: const InputDecoration(hintText: 'คำทักทาย (ไทย)')),
+        TextField(controller: _imgC, decoration: const InputDecoration(hintText: 'Link รูปโปรไฟล์ (URL)')),
+        ElevatedButton(onPressed: () { greetingTH = _greetTHC.text; profileImg = _imgC.text; widget.onUpdate(); }, child: const Text('อัปเดตโปรไฟล์')),
+
+        const Divider(height: 40),
+        const Text('😷 แก้ไขดัชนีฝุ่น (Dashboard)', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
+        TextField(controller: _aqiC, decoration: const InputDecoration(labelText: 'ค่า AQI')),
+        ElevatedButton(onPressed: () { setState(() => aqi = int.parse(_aqiC.text)); widget.onUpdate(); }, child: const Text('อัปเดตค่าฝุ่น')),
+
+        const Divider(height: 40),
+        const Text('➕ สร้างบล็อก / คอลัมน์ (ดีไซน์ใหม่)', style: TextStyle(fontWeight: FontWeight.bold)),
+        TextField(controller: _titleTH, decoration: const InputDecoration(hintText: 'หัวข้อไทย')),
+        TextField(controller: _titleEN, decoration: const InputDecoration(hintText: 'Title EN')),
+        TextField(controller: _bodyC, decoration: const InputDecoration(hintText: 'เนื้อหาด้านใน')),
+        const SizedBox(height: 10),
+        Row(children: [
+          ElevatedButton(onPressed: () {
+            menuItems.add({'th': _titleTH.text, 'en': _titleEN.text, 'color': Colors.teal.shade300, 'radius': 30.0, 'detail': _bodyC.text});
+            widget.onUpdate();
+          }, child: const Text('สร้างบล็อก')),
+          const SizedBox(width: 10),
+          ElevatedButton(onPressed: () {
+            articles.add({'th': _titleTH.text, 'en': _titleEN.text, 'body': _bodyC.text, 'color': Colors.blue.shade50, 'radius': 10.0});
+            widget.onUpdate();
+          }, child: const Text('สร้างคอลัมน์')),
+        ]),
+
+        const Divider(height: 40),
+        const Text('❓ จัดการ FAQ', style: TextStyle(fontWeight: FontWeight.bold)),
+        TextField(controller: _qTH, decoration: const InputDecoration(hintText: 'คำถาม')),
+        TextField(controller: _aTH, decoration: const InputDecoration(hintText: 'คำตอบ')),
+        ElevatedButton(onPressed: () {
+          faqList.add({'q_th': _qTH.text, 'q_en': _qTH.text, 'a_th': _aTH.text, 'a_en': _aTH.text});
+          _qTH.clear(); _aTH.clear(); widget.onUpdate();
+        }, child: const Text('เพิ่ม FAQ')),
+
+        const Divider(height: 40),
+        const Text('🗑 ลบข้อมูล', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+        ...menuItems.map((item) => ListTile(title: Text(item['th']), trailing: IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () { setState(() => menuItems.remove(item)); widget.onUpdate(); }))),
+        ...faqList.map((item) => ListTile(title: Text(item['q_th']), trailing: IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () { setState(() => faqList.remove(item)); widget.onUpdate(); }))),
+      ]),
+    );
+  }
+}
+
+// ==========================================
+// 7. หน้า AI Chatbot สนทนาได้จริง (Logic AI)
+// ==========================================
+class AIChatPage extends StatefulWidget {
+  const AIChatPage({super.key});
+  @override
+  State<AIChatPage> createState() => _AIChatPageState();
+}
+
+class _AIChatPageState extends State<AIChatPage> {
+  final List<Map<String, String>> messages = [{'ai': 'สวัสดีครับ ผม AI ผู้ช่วยเรื่องสายตา มีอะไรให้ผมช่วยไหมครับ?'}];
+  final _msgC = TextEditingController();
+
+  void _getAIResponse(String input) {
+    String reply = "ผมกำลังเรียนรู้ข้อมูลเพิ่มเติมเกี่ยวกับเรื่องนี้ครับ แต่เบื้องต้นแนะนำให้ปรึกษาแพทย์หากมีอาการผิดปกติ";
+    if (input.contains("ฝุ่น")) reply = "ค่าฝุ่นวันนี้สูงมากครับ แนะนำให้ใส่แว่นกันลมและหลีกเลี่ยงการออกนอกอาคารครับ";
+    if (input.contains("ยา")) reply = "ควรหยอดยาตามที่แพทย์สั่งให้ตรงเวลา และล้างมือก่อนหยอดยาทุกครั้งครับ";
+    if (input.contains("ผ่าตัด")) reply = "การผ่าตัดตาในปัจจุบันมีความปลอดภัยสูงครับ แนะนำให้ทำตามคำแนะนำในบล็อก Pre-Surgery ครับ";
+
+    setState(() {
+      messages.add({'ai': reply});
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('AI สนทนาอัจฉริยะ'), backgroundColor: const Color(0xFF2D4B5E)),
+      body: Column(children: [
+        Expanded(child: ListView.builder(itemCount: messages.length, itemBuilder: (c, i) => ListTile(
+          leading: messages[i].containsKey('ai') ? const Icon(Icons.smart_toy, color: Colors.teal) : null,
+          trailing: messages[i].containsKey('u') ? const Icon(Icons.person) : null,
+          title: Align(
+            alignment: messages[i].containsKey('ai') ? Alignment.centerLeft : Alignment.centerRight,
+            child: Container(
+              padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: messages[i].containsKey('ai') ? Colors.grey[200] : Colors.teal[100], borderRadius: BorderRadius.circular(10)),
+              child: Text(messages[i].values.first),
+            ),
+          ),
+        ))),
+        Padding(padding: const EdgeInsets.all(15), child: Row(children: [
+          Expanded(child: TextField(controller: _msgC, decoration: const InputDecoration(hintText: 'ถาม AI ที่นี่...'))),
+          IconButton(onPressed: () {
+            setState(() { messages.add({'u': _msgC.text}); });
+            _getAIResponse(_msgC.text);
+            _msgC.clear();
+          }, icon: const Icon(Icons.send, color: Colors.teal))
+        ])),
+      ]),
+    );
+  }
+}
